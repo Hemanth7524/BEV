@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — BEV Map Generator{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>👋 Welcome, {{ session.get('full_name') }}</h1>
+  <p>Bird's-Eye-View Semantic Map Generation System</p>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="label">My Predictions</div>
+    <div class="value">{{ my_count }}</div>
+    <div class="sub">Total processed</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">All Predictions</div>
+    <div class="value">{{ total_count }}</div>
+    <div class="sub">System wide</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">Model Status</div>
+    <div class="value" style="font-size:1.3rem; padding-top:6px;">
+      {% if model_loaded %}
+        <span style="color:var(--success)">● READY</span>
+      {% else %}
+        <span style="color:var(--danger)">● NO MODEL</span>
+      {% endif %}
+    </div>
+    <div class="sub">bev_model.h5</div>
+  </div>
+  <div class="stat-card">
+    <div class="label">BEV Coverage</div>
+    <div class="value" style="font-size:1.1rem;padding-top:8px;">50m × 50m</div>
+    <div class="sub">0.25 m/pixel</div>
+  </div>
+</div>
+
+<!-- Class Legend -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-title">🎨 Semantic Classes</div>
+  <div style="display:flex; gap:16px; flex-wrap:wrap;">
+    {% for name, color in [('Background','#141414'),('Road','#804080'),('Lane','#c8a000'),('Vehicle','#0078ff'),('Pedestrian','#ff3c3c')] %}
+    <div style="display:flex;align-items:center;gap:8px; background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:8px; padding:8px 16px;">
+      <div style="width:14px;height:14px;border-radius:4px;background:{{color}};flex-shrink:0;"></div>
+      <span style="font-size:.85rem;">{{name}}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Recent Predictions -->
+<div class="card">
+  <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+    <span>🕒 Recent Predictions</span>
+    <a href="{{ url_for('upload') }}" class="btn-primary" style="font-size:.82rem;padding:7px 18px;">+ New BEV</a>
+  </div>
+  {% if recent %}
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>Input</th><th>BEV Result</th>
+        <th>Road %</th><th>Vehicles %</th><th>Pedestrians %</th><th>Date</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in recent %}
+      <tr>
+        <td><img src="{{ url_for('static', filename='uploads/'+row[0]) }}" alt="input"></td>
+        <td><img src="{{ url_for('static', filename='results/'+row[1]) }}" alt="bev"></td>
+        <td><span class="tag tag-road">{{ row[2] }}%</span></td>
+        <td><span class="tag tag-veh">{{ row[3] }}%</span></td>
+        <td><span class="tag tag-ped">{{ row[4] }}%</span></td>
+        <td style="color:var(--muted);font-size:.78rem;">{{ row[5].strftime('%d %b %Y %H:%M') if row[5] else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:40px;color:var(--muted);">
+    <div style="font-size:2.5rem;margin-bottom:12px;">🗺️</div>
+    <p>No predictions yet. <a href="{{ url_for('upload') }}" style="color:var(--accent);">Upload your first image →</a></p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

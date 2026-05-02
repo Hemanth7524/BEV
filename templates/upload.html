@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}Upload Image — BEV Map Generator{% endblock %}
+{% block extra_style %}
+.upload-zone {
+  border: 2px dashed var(--border); border-radius: 16px;
+  padding: 60px 40px; text-align: center; cursor: pointer;
+  transition: border-color .2s, background .2s;
+  position: relative;
+}
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--accent);
+  background: rgba(0,212,255,.03);
+}
+.upload-zone input[type=file] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+}
+.upload-icon { font-size: 3.5rem; margin-bottom: 14px; }
+.upload-zone h3 { font-family: 'Rajdhani', sans-serif; font-size: 1.3rem; color: var(--text); margin-bottom: 6px; }
+.upload-zone p  { color: var(--muted); font-size: .85rem; }
+.preview-box    { display:none; margin-top: 20px; text-align: center; }
+.preview-box img { max-height: 240px; border-radius: 10px; border: 1px solid var(--border); }
+.info-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-top: 24px; }
+.info-item { background: rgba(255,255,255,.02); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.info-item .lbl { font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 4px; }
+.info-item .val { font-size: .9rem; color: var(--text); font-weight: 500; }
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🗺️ Generate BEV Map</h1>
+  <p>Upload a road/camera image to generate a Bird's-Eye-View semantic map</p>
+</div>
+
+<div style="display:grid; grid-template-columns: 1fr 340px; gap:24px; align-items:start;">
+
+  <!-- Upload Form -->
+  <div class="card">
+    <div class="card-title">📷 Upload Camera Image</div>
+    <form method="POST" enctype="multipart/form-data" id="uploadForm">
+      <div class="upload-zone" id="dropZone">
+        <input type="file" name="image" id="fileInput" accept=".jpg,.jpeg,.png">
+        <div class="upload-icon">📂</div>
+        <h3>Drop image here or click to browse</h3>
+        <p>Supported formats: JPG, JPEG, PNG<br>Upload any road / dashcam / street image</p>
+      </div>
+
+      <div class="preview-box" id="previewBox">
+        <img id="previewImg" src="" alt="Preview">
+        <p style="color:var(--muted);font-size:.8rem;margin-top:8px;" id="fileName"></p>
+      </div>
+
+      <button type="submit" class="btn-primary" style="width:100%;margin-top:20px;padding:13px;font-size:1rem;" id="submitBtn">
+        🛰️ GENERATE BEV MAP
+      </button>
+    </form>
+  </div>
+
+  <!-- Info Panel -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">ℹ️ How it works</div>
+      <div style="color:var(--muted);font-size:.84rem;line-height:1.7;">
+        <p style="margin-bottom:8px;">1️⃣ Upload a road or dashcam image</p>
+        <p style="margin-bottom:8px;">2️⃣ The U-Net model processes the image</p>
+        <p style="margin-bottom:8px;">3️⃣ Features are projected to BEV space</p>
+        <p>4️⃣ Semantic map is generated with pixel-level labels</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🎨 Output Classes</div>
+      {% for name, color, desc in [
+        ('Background','#141414','Non-road areas'),
+        ('Road','#804080','Drivable surface'),
+        ('Lane','#c8a000','Lane markings'),
+        ('Vehicle','#0078ff','Cars / trucks'),
+        ('Pedestrian','#ff3c3c','People'),
+      ] %}
+      <div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);">
+        <div style="width:12px;height:12px;border-radius:3px;background:{{color}};flex-shrink:0;"></div>
+        <span style="font-size:.83rem;font-weight:500;">{{name}}</span>
+        <span style="margin-left:auto;font-size:.75rem;color:var(--muted);">{{desc}}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+
+<script>
+const dropZone  = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const prevBox   = document.getElementById('previewBox');
+const prevImg   = document.getElementById('previewImg');
+const fileName  = document.getElementById('fileName');
+const form      = document.getElementById('uploadForm');
+const submitBtn = document.getElementById('submitBtn');
+
+fileInput.addEventListener('change', showPreview);
+
+['dragover','dragleave','drop'].forEach(e => dropZone.addEventListener(e, ev => {
+  ev.preventDefault();
+  dropZone.classList.toggle('drag-over', e === 'dragover');
+  if (e === 'drop') {
+    fileInput.files = ev.dataTransfer.files;
+    showPreview();
+  }
+}));
+
+function showPreview() {
+  const f = fileInput.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    prevImg.src  = e.target.result;
+    prevBox.style.display = 'block';
+    fileName.textContent  = f.name + ' (' + (f.size/1024).toFixed(1) + ' KB)';
+  };
+  reader.readAsDataURL(f);
+}
+
+form.addEventListener('submit', () => {
+  submitBtn.textContent = '⏳ Processing...';
+  submitBtn.disabled = true;
+});
+</script>
+{% endblock %}

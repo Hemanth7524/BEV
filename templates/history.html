@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}History — BEV Map Generator{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>📂 Prediction History</h1>
+  <p>All BEV map predictions {% if session.get('role')!='admin' %}by you{% else %}(all users — admin view){% endif %}</p>
+</div>
+
+<div class="card">
+  {% if rows %}
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>#</th>
+        {% if session.get('role')=='admin' %}<th>User</th>{% endif %}
+        <th>Input</th><th>BEV Map</th>
+        <th>Road %</th><th>Vehicles %</th><th>Peds %</th><th>Date</th><th>View</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td style="color:var(--muted);">#{{ row[0] }}</td>
+        {% if session.get('role')=='admin' %}<td style="color:var(--accent);">{{ row[1] }}</td>{% endif %}
+        <td><img src="{{ url_for('static', filename='uploads/'+row[2]) }}" alt="in"></td>
+        <td><img src="{{ url_for('static', filename='results/'+row[3]) }}" alt="bev"></td>
+        <td><span class="tag tag-road">{{ row[4] }}%</span></td>
+        <td><span class="tag tag-veh">{{ row[5] }}%</span></td>
+        <td><span class="tag tag-ped">{{ row[6] }}%</span></td>
+        <td style="color:var(--muted);font-size:.78rem;">{{ row[7].strftime('%d %b %Y') if row[7] else '—' }}</td>
+        <td><a href="{{ url_for('result', pred_id=row[0]) }}" style="color:var(--accent);font-size:.82rem;">View →</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:50px;color:var(--muted);">
+    <div style="font-size:3rem;margin-bottom:12px;">📭</div>
+    <p>No predictions yet. <a href="{{ url_for('upload') }}" style="color:var(--accent);">Upload your first image →</a></p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

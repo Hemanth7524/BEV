@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}BEV Map Generator{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:      #0a0e1a;
+    --sidebar: #0f1623;
+    --card:    #111827;
+    --border:  #1e2d45;
+    --accent:  #00d4ff;
+    --accent2: #7c3aed;
+    --text:    #e2e8f0;
+    --muted:   #64748b;
+    --success: #22c55e;
+    --warn:    #f59e0b;
+    --danger:  #ef4444;
+    --road:    #805ad5;
+    --lane:    #c8a000;
+    --veh:     #3182ce;
+    --ped:     #e53e3e;
+    --sbw:     220px;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; display: flex; min-height: 100vh; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: var(--sbw); flex-shrink: 0;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: fixed; top: 0; left: 0; height: 100vh;
+    padding: 24px 0 20px;
+    z-index: 100;
+  }
+  .sb-logo {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sb-logo-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+    box-shadow: 0 4px 16px rgba(0,212,255,.2);
+  }
+  .sb-logo-txt h2 { font-family: 'Rajdhani', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--text); }
+  .sb-logo-txt p  { font-size: .65rem; color: var(--muted); margin-top: 1px; }
+
+  .sb-section { padding: 16px 12px 4px; font-size: .62rem; font-weight: 600; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+  .sb-nav a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 18px; border-radius: 8px; margin: 2px 8px;
+    color: var(--muted); text-decoration: none;
+    font-size: .87rem; font-weight: 500;
+    transition: all .18s;
+  }
+  .sb-nav a:hover, .sb-nav a.active {
+    background: rgba(0,212,255,.07);
+    color: var(--accent);
+  }
+  .sb-nav a .icon { font-size: 1rem; width: 20px; text-align: center; }
+  .sb-bottom { margin-top: auto; padding: 0 8px; }
+  .sb-user {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 12px; border-radius: 10px;
+    background: rgba(255,255,255,.03); border: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .sb-user-av {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+  .sb-user-info p  { font-size: .82rem; font-weight: 600; color: var(--text); }
+  .sb-user-info span { font-size: .68rem; color: var(--muted); }
+  .badge-role {
+    font-size: .6rem; padding: 2px 7px; border-radius: 20px; font-weight: 600; letter-spacing: .04em;
+    background: rgba(0,212,255,.12); color: var(--accent); border: 1px solid rgba(0,212,255,.2);
+  }
+  .logout-btn {
+    display: block; text-align: center; width: 100%;
+    padding: 9px; border-radius: 8px; background: rgba(239,68,68,.08);
+    border: 1px solid rgba(239,68,68,.2); color: #fca5a5;
+    text-decoration: none; font-size: .82rem; font-weight: 500;
+    transition: background .18s;
+  }
+  .logout-btn:hover { background: rgba(239,68,68,.15); }
+
+  /* ── MAIN ── */
+  .main { margin-left: var(--sbw); flex: 1; padding: 28px 32px; }
+  .page-header { margin-bottom: 28px; }
+  .page-header h1 { font-family: 'Rajdhani', sans-serif; font-size: 1.9rem; font-weight: 700; color: var(--text); }
+  .page-header p  { color: var(--muted); font-size: .87rem; margin-top: 4px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px 24px;
+  }
+  .card-title {
+    font-family: 'Rajdhani', sans-serif; font-size: 1.05rem; font-weight: 700;
+    color: var(--text); margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .stat-card .label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+  .stat-card .value { font-family: 'Rajdhani', sans-serif; font-size: 2rem; font-weight: 700; color: var(--text); }
+  .stat-card .sub   { font-size: .75rem; color: var(--success); }
+
+  /* ── FLASH ── */
+  .flash-wrap { margin-bottom: 20px; }
+  .flash-msg  {
+    padding: 11px 16px; border-radius: 8px; font-size: .85rem; margin-bottom: 8px;
+    border: 1px solid;
+  }
+  .flash-msg.error   { background:rgba(239,68,68,.1);  border-color:rgba(239,68,68,.3);  color:#fca5a5; }
+  .flash-msg.success { background:rgba(34,197,94,.08); border-color:rgba(34,197,94,.25); color:#86efac; }
+
+  /* ── TABLE ── */
+  .tbl { width:100%; border-collapse:collapse; font-size:.84rem; }
+  .tbl th { padding:10px 14px; text-align:left; font-size:.68rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; border-bottom:1px solid var(--border); }
+  .tbl td { padding:11px 14px; border-bottom:1px solid rgba(30,45,69,.5); color:var(--text); vertical-align:middle; }
+  .tbl tr:last-child td { border-bottom:none; }
+  .tbl tr:hover td { background:rgba(0,212,255,.02); }
+  .tbl img { width:48px; height:48px; object-fit:cover; border-radius:6px; border:1px solid var(--border); }
+
+  /* ── BTN ── */
+  .btn-primary {
+    display:inline-block; padding:10px 22px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff; border:none; border-radius:8px; cursor:pointer;
+    font-family:'Rajdhani',sans-serif; font-size:.97rem; font-weight:700;
+    letter-spacing:.06em; text-decoration:none; transition:opacity .2s,transform .15s;
+  }
+  .btn-primary:hover { opacity:.9; transform:translateY(-1px); }
+
+  .tag { font-size:.68rem; padding:3px 9px; border-radius:20px; font-weight:600; }
+  .tag-road { background:rgba(128,90,213,.15); color:#b794f4; border:1px solid rgba(128,90,213,.3); }
+  .tag-veh  { background:rgba(49,130,206,.15); color:#90cdf4; border:1px solid rgba(49,130,206,.3); }
+  .tag-ped  { background:rgba(229,62,62,.12);  color:#fc8181; border:1px solid rgba(229,62,62,.3); }
+
+  {% block extra_style %}{% endblock %}
+</style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-icon">🛰️</div>
+    <div class="sb-logo-txt">
+      <h2>BEV Map</h2>
+      <p>SEMANTIC MAPPING</p>
+    </div>
+  </div>
+
+  <div class="sb-section">Navigation</div>
+  <nav class="sb-nav">
+    <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint=='dashboard' }}">
+      <span class="icon">📊</span> Dashboard
+    </a>
+    <a href="{{ url_for('upload') }}" class="{{ 'active' if request.endpoint=='upload' }}">
+      <span class="icon">🗺️</span> Generate BEV
+    </a>
+    <a href="{{ url_for('history') }}" class="{{ 'active' if request.endpoint=='history' }}">
+      <span class="icon">📂</span> History
+    </a>
+    {% if session.get('role') == 'admin' %}
+    <div class="sb-section">Admin</div>
+    <a href="{{ url_for('admin_users') }}" class="{{ 'active' if request.endpoint=='admin_users' }}">
+      <span class="icon">👥</span> Manage Users
+    </a>
+    {% endif %}
+  </nav>
+
+  <div class="sb-bottom">
+    <div class="sb-user">
+      <div class="sb-user-av">{{ session.get('full_name','?')[0].upper() }}</div>
+      <div class="sb-user-info">
+        <p>{{ session.get('full_name','User') }}</p>
+        <span class="badge-role">{{ session.get('role','user').upper() }}</span>
+      </div>
+    </div>
+    <a href="{{ url_for('logout') }}" class="logout-btn">⬅ Logout</a>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-wrap">
+      {% for cat, msg in messages %}
+        <div class="flash-msg {{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

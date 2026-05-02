@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Manage Users — BEV Map Generator{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <h1>👥 Manage Users</h1>
+  <p>All registered users in the system</p>
+</div>
+
+<div class="card">
+  <table class="tbl">
+    <thead>
+      <tr><th>#</th><th>Username</th><th>Full Name</th><th>Email</th><th>Role</th><th>Joined</th></tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td style="color:var(--muted);">{{ u[0] }}</td>
+        <td style="font-weight:600;">{{ u[1] }}</td>
+        <td>{{ u[2] }}</td>
+        <td style="color:var(--muted);">{{ u[3] }}</td>
+        <td>
+          <span class="tag {{ 'tag-veh' if u[4]=='admin' else 'tag-road' }}">
+            {{ u[4].upper() }}
+          </span>
+        </td>
+        <td style="color:var(--muted);font-size:.78rem;">{{ u[5].strftime('%d %b %Y') if u[5] else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
